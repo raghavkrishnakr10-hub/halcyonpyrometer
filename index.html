@@ -25,12 +25,12 @@
     <main class="stage-wrap">
       <canvas id="gameCanvas" width="960" height="600" aria-label="Halcyon Pyrometer 2D Canvas"></canvas>
 
-      <div id="overlay-screen" class="overlay hidden" role="dialog" aria-modal="true">
+      <div id="overlay-screen" class="overlay" role="dialog" aria-modal="true">
         <div class="overlay-card">
           <p id="overlay-tag" class="overlay-tag">TIDEPOOL PYROMETRY</p>
           <h2 id="overlay-title">Halcyon Pyrometer</h2>
           <p id="overlay-desc" class="overlay-desc">
-            Match filament colors inside each pyrometer rig and regulate kiln zones before fragile cores melt.
+            Operate tidepool-eddy pyrometer rigs across sheltered coves. Match each node's outer filament color to its inner target core before kilns overheat or moon-tide eddies seal the route.
           </p>
           <div id="level-selector" class="level-grid"></div>
           <div id="overlay-stats" class="stats-row hidden"></div>
@@ -42,12 +42,33 @@
             Move: <strong>WASD / Arrows</strong> or <strong>Left-Click</strong> &middot;
             Tune Filament: <strong>E / Q</strong> or <strong>Click Node</strong> &middot;
             Vent Kiln: <strong>F</strong> &middot;
-            High-Speed Dash: <strong>Shift / Space</strong> &middot;
+            Dash: <strong>Shift / Space / Right-Click</strong> &middot;
             Restart: <strong>R</strong>
           </p>
         </div>
       </div>
     </main>
   </div>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/state.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/entities/player.js"></script>
+  <script defer src="js/entities/buoy.js"></script>
+  <script defer src="js/entities/pyrometer.js"></script>
+  <script defer src="js/entities/eddy.js"></script>
+  <script defer src="js/systems/battery.js"></script>
+  <script defer src="js/systems/thermal.js"></script>
+  <script defer src="js/systems/matching.js"></script>
+  <script defer src="js/systems/collision.js"></script>
+  <script defer src="js/systems/particles.js"></script>
+  <script defer src="js/systems/audio.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/render/background.js"></script>
+  <script defer src="js/render/pyrometers.js"></script>
+  <script defer src="js/render/eddies.js"></script>
+  <script defer src="js/render/entities.js"></script>
+  <script defer src="js/render/hud.js"></script>
+  <script defer src="js/main.js"></script>
 </body>
 </html>
