@@ -88,6 +88,9 @@
         btn.innerHTML = `<strong>LVL ${lvl.id}</strong><span>${lvl.name}</span>`;
         btn.addEventListener("click", () => {
           this.selectedLevel = idx;
+          this.ui.overlayTag.textContent = lvl.tag;
+          this.ui.overlayDesc.textContent = lvl.subtitle;
+          this.ui.btnPrimary.textContent = `Launch Level ${lvl.id}`;
           this.renderLevelButtons();
         });
         container.appendChild(btn);
@@ -206,6 +209,11 @@
 
       if (input.consumePress("KeyR") && s.screen !== "menu") {
         this.loadLevel(s.levelIndex, "playing");
+        return;
+      }
+
+      if (input.consumePress("Enter") && s.screen === "menu") {
+        this.loadLevel(this.selectedLevel, "playing");
         return;
       }
 
