@@ -161,6 +161,84 @@
         { id: "E2", x: 560, y: 210, radius: 42, maxRadius: 62, moveAmpX: 55, moveAmpY: 50, moveSpeed: 1.5, phase: 1.5, pullStrength: 150, blocksRoute: true },
         { id: "E3", x: 660, y: 485, radius: 45, maxRadius: 65, moveAmpX: 75, moveAmpY: 0, moveSpeed: 1.35, phase: 3.1, pullStrength: 160, blocksRoute: true }
       ]
+    },
+    {
+      id: 4,
+      name: "Kiln Surge",
+      tag: "LEVEL 4 · THERMAL ARCHIPELAGO",
+      subtitle: "Vent surging fragile cores while dashing across four tidal islands.",
+      hasMoonTide: true,
+      tideDuration: 76,
+      paletteSize: 4,
+      spawn: { x: 480, y: 310 },
+      barriers: [
+        { x: 350, y: 270, w: 30, h: 80 },
+        { x: 580, y: 270, w: 30, h: 80 }
+      ],
+      buoys: [
+        { id: "B1", x: 480, y: 120, radius: 26 },
+        { id: "B2", x: 480, y: 495, radius: 26 }
+      ],
+      pyrometers: [
+        {
+          id: "K1",
+          name: "NW Surge Kiln",
+          x: 185,
+          y: 165,
+          kilnRadius: 62,
+          startTemp: 26,
+          heatRate: 2.5,
+          surgeAmp: 0.65,
+          surgeFreq: 1.1,
+          initial: [1, 0, 2],
+          targets: [3, 2, 1]
+        },
+        {
+          id: "K2",
+          name: "NE Surge Kiln",
+          x: 775,
+          y: 165,
+          kilnRadius: 62,
+          startTemp: 22,
+          heatRate: 2.5,
+          surgeAmp: 0.65,
+          surgeFreq: 1.1,
+          initial: [0, 3, 1],
+          targets: [2, 1, 0]
+        },
+        {
+          id: "K3",
+          name: "SW Surge Kiln",
+          x: 185,
+          y: 455,
+          kilnRadius: 62,
+          startTemp: 24,
+          heatRate: 2.5,
+          surgeAmp: 0.65,
+          surgeFreq: 1.3,
+          initial: [2, 1, 3],
+          targets: [0, 3, 2]
+        },
+        {
+          id: "K4",
+          name: "SE Surge Kiln",
+          x: 775,
+          y: 455,
+          kilnRadius: 62,
+          startTemp: 28,
+          heatRate: 2.6,
+          surgeAmp: 0.65,
+          surgeFreq: 1.3,
+          initial: [3, 2, 0],
+          targets: [1, 0, 3]
+        }
+      ],
+      eddies: [
+        { id: "E1", x: 315, y: 175, radius: 42, maxRadius: 60, moveAmpX: 65, moveAmpY: 35, moveSpeed: 1.45, phase: 0.4, pullStrength: 165, blocksRoute: true },
+        { id: "E2", x: 645, y: 175, radius: 42, maxRadius: 60, moveAmpX: 65, moveAmpY: 35, moveSpeed: 1.45, phase: 2.1, pullStrength: 165, blocksRoute: true },
+        { id: "E3", x: 315, y: 445, radius: 42, maxRadius: 60, moveAmpX: 65, moveAmpY: 35, moveSpeed: 1.45, phase: 3.6, pullStrength: 165, blocksRoute: true },
+        { id: "E4", x: 645, y: 445, radius: 42, maxRadius: 60, moveAmpX: 65, moveAmpY: 35, moveSpeed: 1.45, phase: 5.0, pullStrength: 165, blocksRoute: true }
+      ]
     }
   ];
 })(window);
