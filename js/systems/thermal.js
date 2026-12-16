@@ -41,7 +41,18 @@
     return null;
   }
 
+  function ventKiln(rig, player, dt) {
+    if (!rig || rig.stabilized) return false;
+    const dist = Math.hypot(player.x - rig.x, player.y - rig.y);
+    if (dist <= rig.kilnRadius + 36) {
+      rig.coreTemp = Math.max(8, rig.coreTemp - CFG.VENT_COOL_RATE * dt);
+      return true;
+    }
+    return false;
+  }
+
   HalcyonGame.ThermalSystem = {
-    updateAll: updateAllThermal
+    updateAll: updateAllThermal,
+    ventKiln: ventKiln
   };
 })(window);
