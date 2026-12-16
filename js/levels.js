@@ -239,6 +239,94 @@
         { id: "E3", x: 315, y: 445, radius: 42, maxRadius: 60, moveAmpX: 65, moveAmpY: 35, moveSpeed: 1.45, phase: 3.6, pullStrength: 165, blocksRoute: true },
         { id: "E4", x: 645, y: 445, radius: 42, maxRadius: 60, moveAmpX: 65, moveAmpY: 35, moveSpeed: 1.45, phase: 5.0, pullStrength: 165, blocksRoute: true }
       ]
+    },
+    {
+      id: 5,
+      name: "Halcyon Zenith",
+      tag: "LEVEL 5 · MASTER PROTOCOL",
+      subtitle: "Regulate all five kiln zones including the 4-node Zenith Core before tide lock.",
+      hasMoonTide: true,
+      tideDuration: 84,
+      paletteSize: 4,
+      spawn: { x: 480, y: 505 },
+      barriers: [
+        { x: 255, y: 245, w: 26, h: 120 },
+        { x: 679, y: 245, w: 26, h: 120 }
+      ],
+      buoys: [
+        { id: "B1", x: 335, y: 310, radius: 26 },
+        { id: "B2", x: 625, y: 310, radius: 26 }
+      ],
+      pyrometers: [
+        {
+          id: "K1",
+          name: "Zenith Core",
+          x: 480,
+          y: 280,
+          kilnRadius: 72,
+          nodeOrbit: 38,
+          startTemp: 24,
+          heatRate: 2.35,
+          surgeAmp: 0.55,
+          surgeFreq: 1.0,
+          initial: [1, 3, 0, 2],
+          targets: [3, 0, 2, 1]
+        },
+        {
+          id: "K2",
+          name: "West Rim Kiln",
+          x: 135,
+          y: 165,
+          kilnRadius: 58,
+          startTemp: 20,
+          heatRate: 2.25,
+          surgeAmp: 0.4,
+          surgeFreq: 1.2,
+          initial: [0, 2, 1],
+          targets: [2, 1, 3]
+        },
+        {
+          id: "K3",
+          name: "East Rim Kiln",
+          x: 825,
+          y: 165,
+          kilnRadius: 58,
+          startTemp: 22,
+          heatRate: 2.25,
+          surgeAmp: 0.4,
+          surgeFreq: 1.2,
+          initial: [3, 1, 0],
+          targets: [1, 3, 2]
+        },
+        {
+          id: "K4",
+          name: "SW Reef Kiln",
+          x: 135,
+          y: 455,
+          kilnRadius: 58,
+          startTemp: 25,
+          heatRate: 2.3,
+          initial: [2, 0],
+          targets: [0, 3]
+        },
+        {
+          id: "K5",
+          name: "SE Reef Kiln",
+          x: 825,
+          y: 455,
+          kilnRadius: 58,
+          startTemp: 25,
+          heatRate: 2.3,
+          initial: [1, 3],
+          targets: [3, 2]
+        }
+      ],
+      eddies: [
+        { id: "E1", x: 325, y: 175, radius: 42, maxRadius: 62, moveAmpX: 45, moveAmpY: 45, moveSpeed: 1.55, phase: 0.2, pullStrength: 170, blocksRoute: true },
+        { id: "E2", x: 635, y: 175, radius: 42, maxRadius: 62, moveAmpX: 45, moveAmpY: 45, moveSpeed: 1.55, phase: 1.9, pullStrength: 170, blocksRoute: true },
+        { id: "E3", x: 250, y: 465, radius: 40, maxRadius: 58, moveAmpX: 60, moveAmpY: 0, moveSpeed: 1.4, phase: 3.4, pullStrength: 160, blocksRoute: true },
+        { id: "E4", x: 710, y: 465, radius: 40, maxRadius: 58, moveAmpX: 60, moveAmpY: 0, moveSpeed: 1.4, phase: 4.8, pullStrength: 160, blocksRoute: true }
+      ]
     }
   ];
 })(window);
