@@ -44,6 +44,64 @@
         }
       ],
       eddies: []
+    },
+    {
+      id: 2,
+      name: "Moon-Tide Crossing",
+      tag: "LEVEL 2 · EDDY FINALE",
+      subtitle: "Dash past receding moon-tide eddies before they seal the kiln routes.",
+      hasMoonTide: true,
+      tideDuration: 72,
+      paletteSize: 4,
+      spawn: { x: 480, y: 490 },
+      barriers: [
+        { x: 300, y: 245, w: 34, h: 120 },
+        { x: 626, y: 245, w: 34, h: 120 }
+      ],
+      buoys: [
+        { id: "B1", x: 480, y: 310, radius: 28 },
+        { id: "B2", x: 140, y: 465, radius: 26 }
+      ],
+      pyrometers: [
+        {
+          id: "K1",
+          name: "Basalt West Kiln",
+          x: 165,
+          y: 195,
+          kilnRadius: 64,
+          startTemp: 24,
+          heatRate: 2.6,
+          initial: [2, 0],
+          targets: [0, 3]
+        },
+        {
+          id: "K2",
+          name: "Zenith Reef Kiln",
+          x: 480,
+          y: 155,
+          kilnRadius: 66,
+          startTemp: 20,
+          heatRate: 2.5,
+          initial: [1, 3, 0],
+          targets: [3, 2, 1]
+        },
+        {
+          id: "K3",
+          name: "Basalt East Kiln",
+          x: 795,
+          y: 195,
+          kilnRadius: 64,
+          startTemp: 28,
+          heatRate: 2.7,
+          initial: [0, 1],
+          targets: [2, 3]
+        }
+      ],
+      eddies: [
+        { id: "E1", x: 335, y: 185, radius: 44, maxRadius: 64, moveAmpX: 0, moveAmpY: 65, moveSpeed: 1.3, phase: 0.2, pullStrength: 145, blocksRoute: true },
+        { id: "E2", x: 625, y: 185, radius: 44, maxRadius: 64, moveAmpX: 0, moveAmpY: 65, moveSpeed: 1.3, phase: 2.4, pullStrength: 145, blocksRoute: true },
+        { id: "E3", x: 480, y: 395, radius: 42, maxRadius: 58, moveAmpX: 115, moveAmpY: 0, moveSpeed: 1.15, phase: 1.1, pullStrength: 130, blocksRoute: false }
+      ]
     }
   ];
 })(window);
