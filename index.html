@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0687: Halcyon Pyrometer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="badge">G0687</span>
+        <h1>Halcyon Pyrometer</h1>
+      </div>
+      <div class="top-controls">
+        <span id="hud-level" class="pill">Level 1 / 5</span>
+        <span id="hud-kilns" class="pill">Kilns: 0 / 2</span>
+        <button id="btn-mute" class="btn-icon" type="button" title="Toggle Audio">Audio: ON</button>
+        <button id="btn-pause" class="btn-icon" type="button" title="Pause (P)">Pause</button>
+        <button id="btn-restart" class="btn-icon" type="button" title="Instant Restart (R)">Restart</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" width="960" height="600" aria-label="Halcyon Pyrometer 2D Canvas"></canvas>
+
+      <div id="overlay-screen" class="overlay hidden" role="dialog" aria-modal="true">
+        <div class="overlay-card">
+          <p id="overlay-tag" class="overlay-tag">TIDEPOOL PYROMETRY</p>
+          <h2 id="overlay-title">Halcyon Pyrometer</h2>
+          <p id="overlay-desc" class="overlay-desc">
+            Match filament colors inside each pyrometer rig and regulate kiln zones before fragile cores melt.
+          </p>
+          <div id="level-selector" class="level-grid"></div>
+          <div id="overlay-stats" class="stats-row hidden"></div>
+          <div class="overlay-actions">
+            <button id="btn-primary" class="btn-primary" type="button">Launch Rig</button>
+            <button id="btn-secondary" class="btn-secondary hidden" type="button">Level Select</button>
+          </div>
+          <p class="controls-hint">
+            Move: <strong>WASD / Arrows</strong> or <strong>Left-Click</strong> &middot;
+            Tune Filament: <strong>E / Q</strong> or <strong>Click Node</strong> &middot;
+            Vent Kiln: <strong>F</strong> &middot;
+            High-Speed Dash: <strong>Shift / Space</strong> &middot;
+            Restart: <strong>R</strong>
+          </p>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
