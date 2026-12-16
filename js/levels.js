@@ -102,6 +102,65 @@
         { id: "E2", x: 625, y: 185, radius: 44, maxRadius: 64, moveAmpX: 0, moveAmpY: 65, moveSpeed: 1.3, phase: 2.4, pullStrength: 145, blocksRoute: true },
         { id: "E3", x: 480, y: 395, radius: 42, maxRadius: 58, moveAmpX: 115, moveAmpY: 0, moveSpeed: 1.15, phase: 1.1, pullStrength: 130, blocksRoute: false }
       ]
+    },
+    {
+      id: 3,
+      name: "Eddy Confluence",
+      tag: "LEVEL 3 · CHANNEL SURGE",
+      subtitle: "Navigate counter-rotating moon-tide channels across three 3-node kilns.",
+      hasMoonTide: true,
+      tideDuration: 70,
+      paletteSize: 4,
+      spawn: { x: 110, y: 310 },
+      barriers: [
+        { x: 255, y: 120, w: 28, h: 145 },
+        { x: 255, y: 350, w: 28, h: 145 },
+        { x: 645, y: 185, w: 28, h: 245 }
+      ],
+      buoys: [
+        { id: "B1", x: 455, y: 305, radius: 28 },
+        { id: "B2", x: 825, y: 485, radius: 26 }
+      ],
+      pyrometers: [
+        {
+          id: "K1",
+          name: "North Basin Kiln",
+          x: 425,
+          y: 145,
+          kilnRadius: 64,
+          startTemp: 24,
+          heatRate: 2.75,
+          initial: [0, 2, 1],
+          targets: [3, 0, 2]
+        },
+        {
+          id: "K2",
+          name: "South Basin Kiln",
+          x: 425,
+          y: 465,
+          kilnRadius: 64,
+          startTemp: 26,
+          heatRate: 2.75,
+          initial: [3, 1, 2],
+          targets: [1, 2, 0]
+        },
+        {
+          id: "K3",
+          name: "Outer Spire Kiln",
+          x: 810,
+          y: 250,
+          kilnRadius: 66,
+          startTemp: 20,
+          heatRate: 2.9,
+          initial: [2, 3, 0],
+          targets: [0, 1, 3]
+        }
+      ],
+      eddies: [
+        { id: "E1", x: 268, y: 305, radius: 44, maxRadius: 64, moveAmpX: 70, moveAmpY: 0, moveSpeed: 1.4, phase: 0, pullStrength: 155, blocksRoute: true },
+        { id: "E2", x: 560, y: 210, radius: 42, maxRadius: 62, moveAmpX: 55, moveAmpY: 50, moveSpeed: 1.5, phase: 1.5, pullStrength: 150, blocksRoute: true },
+        { id: "E3", x: 660, y: 485, radius: 45, maxRadius: 65, moveAmpX: 75, moveAmpY: 0, moveSpeed: 1.35, phase: 3.1, pullStrength: 160, blocksRoute: true }
+      ]
     }
   ];
 })(window);
