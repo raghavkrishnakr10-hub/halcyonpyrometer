@@ -1,35 +1,34 @@
-# G0687: Halcyon Pyrometer
+# G0687 — HALCYON PYROMETER
 
-**Genre / Category:** Space (Match-Driven Tidepool-Eddy Pyrometer)  
-**Difficulty:** Medium  
-**Tech Stack:** Pure HTML5 Canvas, CSS3, and Vanilla JavaScript (zero external frameworks or libraries)
+**Genre:** 2D Space Puzzle / Arcade / Atmospheric Sci-Fi  
+**Subtitle:** *"Synchronize the stars. Preserve the light."*  
+**Tech Stack:** HTML5 Canvas, CSS3, Vanilla JavaScript, Procedural Web Audio API (zero external assets or frameworks)
 
 ## Overview
-Operate amphibious tidepool-eddy pyrometer rigs across sheltered exo-moon cove tidepools. Match each filament node's outer color to its inner target ring and regulate kiln zones before fragile cores melt—all while managing a **dual-battery gauge** (`Cell A` + `Cell B`) that drains during high-speed dashes ahead of **receding moon-tide eddies** blocking the route.
+Pilot an amphibious celestial pyrometer rig across five animated cosmic tidepool sectors. Match the colors and symbols of two energy nodes (**Cyan ◆**, **Violet ▲**, **Gold ●**) to each target kiln requirement, fire energy transfers to stabilize fragile stellar cores, manage **Battery A & B** during dashes, and outmaneuver **moving moon-tide eddies**, **energy surges**, and **eclipse waves**.
 
 ## Controls
-- **Move Skimmer:** `WASD` / `Arrow Keys` or `Left-Click` anywhere in the tidepool
-- **Tune Filament Color:** `E` (next color) / `Q` (previous color) near a node, or `Left-Click` directly on a node
-- **Vent Fragile Core:** Hold `F` inside a kiln zone to cool overheating cores
-- **High-Speed Dash:** Hold `Shift`, `Space`, or `Right-Click` (drains Cell A, then Cell B)
-- **Pause / Resume:** `P` or `Esc`
-- **Instant Restart:** `R`
+- **WASD / Arrow Keys:** Move pyrometer rig
+- **Left Click:** Select a pyrometer node to cycle its color, or click a kiln to select & transfer
+- **E:** Activate / confirm energy transfer to the selected kiln
+- **Shift / Space:** High-speed dash (consumes Battery A / B)
+- **C:** Emergency core stabilization vent (Levels 3–5)
+- **Esc:** Pause / Resume
+- **R:** Restart current level (with confirmation)
+- **M:** Toggle sound mute
+- **Mobile / Touch:** Built-in virtual joystick and action buttons (`AUTO` / `ON` / `OFF` in Settings)
 
-## 5-Level Campaign
-1. **Level 1 — Sheltered Cove:** Introductory single-screen layout with two 2-node pyrometers and **no active receding moon-tide eddies**.
-2. **Level 2 — Moon-Tide Crossing:** High-pressure finale combining multi-node pyrometer control, moving receding moon-tide eddies, and dual-battery dash timing.
-3. **Level 3 — Eddy Confluence:** Counter-rotating moon-tide eddies across reef channels with three 3-node kilns.
-4. **Level 4 — Kiln Surge Archipelago:** Four tidal island kilns featuring oscillating thermal surge waves.
-5. **Level 5 — Halcyon Zenith Protocol:** Five kiln zones anchored by a 4-node Zenith Core amidst fast moon-tide eddies.
-
-## Project Architecture
-- `index.html` & `styles.css` — Single-screen canvas viewport, responsive HUD bar, and menu/win/lose overlays
-- `js/config.js` & `js/state.js` — Game constants, filament palette, and deterministic state container
-- `js/input.js` — Keyboard and mouse controller
-- `js/entities/` — `player.js`, `buoy.js`, `pyrometer.js`, `eddy.js`
-- `js/systems/` — `battery.js`, `thermal.js`, `matching.js`, `collision.js`, `particles.js`, `audio.js`
-- `js/render/` — `background.js`, `pyrometers.js`, `eddies.js`, `entities.js`, `hud.js`
-- `js/levels.js` & `js/main.js` — 5-level definitions and main `requestAnimationFrame` engine loop
+## Five Playable Levels
+1. **Level 1 — Sheltered Cove (Easy):** Interactive tutorial, two-node pyrometer, single kiln zone, calm starlit tidepool.
+2. **Level 2 — Moon-Tide Circuit (Easy–Medium):** Two kiln zones, dual-battery dash conservation, moving receding moon-tide eddies with route warnings.
+3. **Level 3 — Nebula Furnace (Medium):** Three kiln zones, three filament colors, rotating hazard fields, emergency vents, and **energy surge color reversals**.
+4. **Level 4 — The Eclipse Tideline (Hard):** Four kiln zones, recharge stations, eclipse darkness pulses, and **eclipse route-disabling waves**.
+5. **Level 5 — Halcyon Ascension (Expert / Final Boss):** Four-phase boss encounter centered on the Master Pyrometer and four Zenith kilns leading to **HALCYON RESTORED**.
 
 ## Running Locally
-Open `index.html` directly in any modern browser (Chrome, Edge, Firefox), or serve the folder via a static HTTP server.
+Open [index.html](index.html) directly in any modern desktop or mobile browser, or serve the folder with any static server:
+
+```bash
+python -m http.server 8000
+```
+Then visit `http://localhost:8000`.
