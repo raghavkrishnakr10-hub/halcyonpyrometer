@@ -104,10 +104,17 @@
       this.masterTarget = def.masterTarget ? def.masterTarget.slice() : null;
       this.masterSynced = !this.masterTarget;
       this.selectedNodeIndex = 0;
+      this.interactRadius = 155;
       this.nodes = [
         { index: 0, x: def.x - 42, y: def.y, radius: 18, colorIndex: def.initial[0], flash: 0 },
         { index: 1, x: def.x + 42, y: def.y, radius: 18, colorIndex: def.initial[1], flash: 0 }
       ];
+    }
+
+    update(dt) {
+      for (const n of this.nodes) {
+        if (n.flash > 0) n.flash = Math.max(0, n.flash - dt);
+      }
     }
 
     cycleNode(nodeIdx, availableColors) {
@@ -146,6 +153,8 @@
       this.x = def.x;
       this.y = def.y;
       this.radius = 48;
+      this.interactRadius = 148;
+      this.sequenceOrder = def.sequenceOrder || null;
       this.pyrometerId = def.pyrometerId;
       this.baseTarget = def.target.slice();
       this.target = def.target.slice();
@@ -217,14 +226,25 @@
       this.dirX = 0;
       this.dirY = 0;
       this.warningAlpha = 0;
+      this.routeWarning = false;
+      this.swirlParticles = Array.from({ length: 8 }, (_, i) => ({
+        angle: (i / 8) * Math.PI * 2,
+        dist: 0.35 + (i % 3) * 0.24,
+        speed: 2.1 + (i % 2) * 0.9,
+        size: 1.6 + (i % 3) * 0.8
+      }));
     }
 
-    update(dt, elapsed, player) {
+    update(dt, elapsed, player, pyrometers, kilns) {
       this.prevX = this.x;
       this.prevY = this.y;
       this.spin += dt * 3.1;
       this.x = this.baseX + Math.sin(elapsed * this.speed + this.phase) * this.ampX;
       this.y = this.baseY + Math.cos(elapsed * this.speed * 0.9 + this.phase) * this.ampY;
+
+      for (const sp of this.swirlParticles) {
+        sp.angle += dt * sp.speed;
+      }
 
       const vx = (this.x - this.prevX) / Math.max(0.001, dt);
       const vy = (this.y - this.prevY) / Math.max(0.001, dt);
@@ -235,7 +255,23 @@
       }
 
       const dist = Math.hypot(player.x - this.x, player.y - this.y);
-      this.warningAlpha = dist < this.radius + 140 ? Math.min(1, (this.radius + 140 - dist) / 140) : 0;
+      this.warningAlpha = dist < this.radius + 145 ? Math.min(1, (this.radius + 145 - dist) / 145) : 0;
+
+      // Check proximity to active pyrometer-kiln energy routes
+      this.routeWarning = false;
+      if (pyrometers && pyrometers[0] && kilns) {
+        const pyro = pyrometers[0];
+        for (const kiln of kilns) {
+          if (kiln.stabilized) continue;
+          const dRoute = pointSegDist(this.x, this.y, pyro.x, pyro.y, kiln.x, kiln.y);
+          if (dRoute < this.radius + 48) {
+            this.routeWarning = true;
+            this.warningAlpha = Math.max(this.warningAlpha, 0.72);
+            break;
+          }
+        }
+      }
+
       if (dist < this.radius + 95) {
         global.HalcyonAudio.sfxEddyNearby();
       }
@@ -292,23 +328,65 @@
 
     update(dt, player) {
       const rate = player.onRechargePad
-        ? (player.isStationary ? 24 : 13)
-        : (player.onSafeZone && player.isStationary ? 11 : 1.5);
-      this.batA = Math.min(100, this.batA + rate * dt);
-      this.batB = Math.min(100, this.batB + rate * dt);
+        ? (player.isStationary ? 28 : 16)
+        : (player.onSafeZone ? (player.isStationary ? 10 : 4) : 0);
+      if (rate > 0) {
+        this.batA = Math.min(100, this.batA + rate * dt);
+        this.batB = Math.min(100, this.batB + rate * dt);
+      }
       if (this.isLow()) {
         global.HalcyonAudio.sfxBatteryWarning();
       }
     }
   }
 
+  class Platform {
+    constructor(def) {
+      this.baseX = def.x;
+      this.baseY = def.y;
+      this.x = def.x;
+      this.y = def.y;
+      this.dx = 0;
+      this.dy = 0;
+      this.r = def.r;
+      this.safe = Boolean(def.safe);
+      this.recharge = Boolean(def.recharge);
+      this.label = def.label || "";
+      this.moveAmpX = def.moveAmpX || 0;
+      this.moveAmpY = def.moveAmpY || 0;
+      this.moveSpeed = def.moveSpeed || 0;
+      this.movePhase = def.movePhase || 0;
+      this.isMoving = this.moveAmpX !== 0 || this.moveAmpY !== 0;
+    }
+
+    update(elapsed) {
+      const prevX = this.x;
+      const prevY = this.y;
+      if (this.isMoving) {
+        this.x = this.baseX + Math.sin(elapsed * this.moveSpeed + this.movePhase) * this.moveAmpX;
+        this.y = this.baseY + Math.sin(elapsed * this.moveSpeed + this.movePhase) * this.moveAmpY;
+      }
+      this.dx = this.x - prevX;
+      this.dy = this.y - prevY;
+    }
+  }
+
+  function pointSegDist(px, py, x1, y1, x2, y2) {
+    const l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+    if (l2 === 0) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2));
+    return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+  }
+
   class ParticleSystem {
     constructor() {
       this.items = [];
       this.beams = [];
+      this.rings = [];
     }
 
     spawn(x, y, vx, vy, color, size, life) {
+      if (this.items.length > 260) this.items.shift();
       this.items.push({ x, y, vx, vy, color, size: size || 3, life: life || 0.5, maxLife: life || 0.5 });
     }
 
@@ -319,6 +397,10 @@
         const s = (0.3 + Math.random() * 0.7) * (speed || 140);
         this.spawn(x, y, Math.cos(a) * s, Math.sin(a) * s, color, 2 + Math.random() * 3, life || 0.5);
       }
+    }
+
+    addRing(x, y, maxR, color, life, lineWidth) {
+      this.rings.push({ x, y, r: 8, maxR: maxR || 120, color, life: life || 0.75, maxLife: life || 0.75, lineWidth: lineWidth || 3 });
     }
 
     addBeam(x1, y1, x2, y2, color, success) {
@@ -339,6 +421,13 @@
         this.beams[i].life -= dt;
         if (this.beams[i].life <= 0) this.beams.splice(i, 1);
       }
+      for (let i = this.rings.length - 1; i >= 0; i--) {
+        const ring = this.rings[i];
+        ring.life -= dt;
+        const t = 1 - Math.max(0, ring.life / ring.maxLife);
+        ring.r = 8 + (ring.maxR - 8) * (1 - Math.pow(1 - t, 2));
+        if (ring.life <= 0) this.rings.splice(i, 1);
+      }
     }
   }
 
@@ -349,6 +438,7 @@
     Pyrometer,
     Kiln,
     Eddies,
+    Platform,
     BatterySystem,
     ParticleSystem
   };

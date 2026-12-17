@@ -99,7 +99,8 @@
         this.musicTimer = null;
       }
       this.musicPlaying = true;
-      const stepMs = this.musicLevel >= 4 ? 360 : 440;
+      const tempos = { 1: 480, 2: 430, 3: 370, 4: 340, 5: 330 };
+      const stepMs = tempos[this.musicLevel] || 440;
       this.musicTimer = setInterval(() => {
         if (this.ctx && this.ctx.state === "running" && !this.muted && this.musicVol > 0.01) {
           this.scheduleMusicStep();
@@ -129,17 +130,38 @@
       };
       const notes = scales[this.musicLevel] || scales[1];
 
-      // Ambient atmospheric drone every 8 steps
+      // Ambient atmospheric pad every 8 steps
       if (step % 8 === 0) {
         const root = notes[0] * 0.5;
-        this.playMusicOsc(root, 3.2, "sine", 0.18, now);
-        this.playMusicOsc(root * 1.5, 3.0, "triangle", 0.08, now);
+        this.playMusicOsc(root, 3.4, "sine", 0.18, now);
+        this.playMusicOsc(root * 1.5, 3.1, "triangle", 0.08, now);
+        if (this.musicLevel === 5) {
+          this.playMusicOsc(root * 2.25, 2.8, "sine", 0.06, now);
+        }
       }
 
-      // Gentle pulsing bass
-      if (step % 2 === 0) {
+      // Level-specific bass & rhythmic pulse
+      if (step % 2 === 0 || (this.musicLevel === 4 && step % 2 === 1)) {
         const bassFreq = notes[(Math.floor(step / 4)) % 3] * 0.5;
-        this.playMusicOsc(bassFreq, 0.28, "triangle", this.musicLevel >= 3 ? 0.14 : 0.09, now, 700);
+        const bassVol = this.musicLevel >= 3 ? 0.14 : 0.09;
+        this.playMusicOsc(bassFreq, 0.28, this.musicLevel === 4 ? "sawtooth" : "triangle", bassVol, now, 620);
+      }
+
+      // Level 3 rhythmic nebula hi-hat pulse
+      if (this.musicLevel >= 3 && step % 2 === 1 && this.noiseBuffer) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = "highpass";
+        hp.frequency.setValueAtTime(3400, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.025, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+        src.connect(hp);
+        hp.connect(g);
+        g.connect(this.musicGain);
+        src.start(now);
+        src.stop(now + 0.07);
       }
 
       // Sparkling electronic arpeggios
@@ -151,7 +173,7 @@
       // Finale uplift chime on Level 5
       if (this.musicLevel === 5 && step % 4 === 0) {
         const fifth = notes[(step + 2) % notes.length] * 1.5;
-        this.playMusicOsc(fifth, 0.55, "sine", 0.06, now);
+        this.playMusicOsc(fifth, 0.55, "sine", 0.065, now);
       }
     },
 
@@ -236,6 +258,10 @@
     sfxNodeSwitch: function (colorIdx) {
       const notes = [440, 554.37, 659.25];
       this.playTone(notes[colorIdx % 3], 0.11, "triangle", 0.14);
+    },
+
+    sfxTargetSelect: function () {
+      this.playTone(620, 0.07, "sine", 0.08, 780);
     },
 
     sfxCorrectMatch: function () {

@@ -8,6 +8,7 @@
     Pyrometer,
     Kiln,
     Eddies,
+    Platform,
     BatterySystem,
     ParticleSystem
   } = global.HalcyonEntities;
@@ -49,6 +50,7 @@
         elapsed: 0,
         score: 0,
         player: null,
+        platforms: [],
         pyrometers: [],
         kilns: [],
         eddies: [],
@@ -120,14 +122,18 @@
         hudTimer: $("hud-timer-label"),
         hudAlert: $("hud-alert-pill"),
         hudBatA: $("hud-bat-a"),
+        hudBatALabel: $("hud-bat-a-label"),
         hudBatATxt: $("hud-bat-a-txt"),
         hudBatB: $("hud-bat-b"),
+        hudBatBLabel: $("hud-bat-b-label"),
         hudBatBTxt: $("hud-bat-b-txt"),
+        hudBatWarn: $("hud-bat-warning"),
         hudDashCd: $("hud-dash-cd"),
         hudDashTxt: $("hud-dash-txt"),
         hudHint: $("hud-context-hint"),
         hudNode0: $("hud-node-0"),
         hudNode1: $("hud-node-1"),
+        hudTargetLabel: $("hud-target-label"),
         hudTarget0: $("hud-target-0"),
         hudTarget1: $("hud-target-1"),
         hudCoreLabel: $("hud-core-label"),
@@ -135,6 +141,7 @@
         hudCorePct: $("hud-core-pct"),
         hudCoreWarn: $("hud-core-warning"),
         hudCharges: $("hud-charges-badge"),
+        hudKilnList: $("hud-kiln-list"),
         hudBtnSound: $("hud-btn-sound"),
 
         setMuteBtn: $("set-mute-btn"),
@@ -158,16 +165,25 @@
     bindEvents() {
       global.addEventListener("resize", () => this.resizeCanvas());
 
-      // Button hover & click audio feedback
-      document.querySelectorAll("button").forEach((btn) => {
-        btn.addEventListener("mouseenter", () => Audio.sfxHover());
-        btn.addEventListener("click", () => Audio.sfxClick());
+      // Button hover & click audio feedback (event delegation covers dynamic buttons)
+      document.addEventListener("pointerover", (e) => {
+        const btn = e.target.closest("button");
+        if (btn && !btn.disabled && (!e.relatedTarget || !btn.contains(e.relatedTarget))) {
+          Audio.sfxHover();
+        }
+      });
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (btn && !btn.disabled) Audio.sfxClick();
       });
 
       this.dom.btnPlay.addEventListener("click", () => this.startLevelWithFade(0));
       this.dom.btnResume.addEventListener("click", () => {
-        const idx = this.progress.savedRun ? this.progress.savedRun.levelIndex : 0;
-        this.startLevelWithFade(idx);
+        if (this.progress.savedRun && this.progress.savedRun.levelIndex >= 0) {
+          this.resumeSavedRun();
+        } else {
+          this.startLevelWithFade(0);
+        }
       });
       this.dom.btnLevelSelect.addEventListener("click", () => this.openOverlay("levels"));
       this.dom.btnHowTo.addEventListener("click", () => this.openOverlay("howto"));
@@ -228,6 +244,7 @@
         this.dom.hud.classList.add("hidden");
         this.openOverlay("levels");
       });
+      document.getElementById("btn-vic-menu").addEventListener("click", () => this.returnToMenu());
       document.getElementById("btn-def-retry").addEventListener("click", () => {
         this.startLevelWithFade(this.state.levelIndex);
       });
@@ -236,6 +253,11 @@
         this.dom.hud.classList.add("hidden");
         this.openOverlay("levels");
       });
+      document.getElementById("btn-def-menu").addEventListener("click", () => this.returnToMenu());
+
+      // HUD clickable filament nodes
+      this.dom.hudNode0.addEventListener("click", () => this.cyclePyrometerNode(0));
+      this.dom.hudNode1.addEventListener("click", () => this.cyclePyrometerNode(1));
 
       // Settings controls
       this.dom.setMuteBtn.addEventListener("click", () => this.toggleSound());
@@ -280,7 +302,7 @@
 
       // Keyboard input
       global.addEventListener("keydown", (e) => {
-        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(e.code)) {
           e.preventDefault();
         }
         Audio.unlock();
@@ -348,21 +370,51 @@
       document.getElementById("touch-btn-cycle").addEventListener("click", () => {
         if (this.state.screen === "playing" && this.state.pyrometers[0]) {
           const pyro = this.state.pyrometers[0];
-          pyro.cycleNode(pyro.selectedNodeIndex, this.state.levelDef.availableColors);
+          this.cyclePyrometerNode(pyro.selectedNodeIndex);
         }
       });
       document.getElementById("touch-btn-transfer").addEventListener("click", () => {
         if (this.state.screen === "playing") this.attemptTransferAction();
       });
-      document.getElementById("touch-btn-dash").addEventListener("pointerdown", () => {
+      const dashBtn = document.getElementById("touch-btn-dash");
+      dashBtn.addEventListener("pointerdown", () => {
         this.touchDash = true;
       });
-      document.getElementById("touch-btn-dash").addEventListener("pointerup", () => {
+      dashBtn.addEventListener("pointerup", () => {
+        this.touchDash = false;
+      });
+      dashBtn.addEventListener("pointercancel", () => {
         this.touchDash = false;
       });
       document.getElementById("touch-btn-vent").addEventListener("click", () => {
         if (this.state.screen === "playing") this.useVentCharge();
       });
+    }
+
+    cyclePyrometerNode(nodeIdx) {
+      if (this.state.screen !== "playing") return;
+      const pyro = this.state.pyrometers[0];
+      if (!pyro) return;
+      const node = pyro.nodes[nodeIdx];
+      if (!node) return;
+      pyro.cycleNode(nodeIdx, this.state.levelDef.availableColors);
+      this.state.particles.burst(node.x, node.y, FILAMENTS[node.colorIndex].hex, 10, 120, 0.35);
+      if (this.state.levelDef.hasTutorial && this.state.tutorialStep < 1) {
+        this.state.tutorialStep = 1;
+      }
+      this.updateHud();
+    }
+
+    cycleTargetKiln() {
+      const s = this.state;
+      const remaining = s.kilns.filter((k) => !k.stabilized);
+      if (remaining.length === 0) return;
+      const curIdx = remaining.findIndex((k) => k.id === s.selectedKilnId);
+      const next = remaining[(curIdx + 1) % remaining.length];
+      s.selectedKilnId = next.id;
+      Audio.sfxTargetSelect();
+      s.contextMessage = `Targeted ${next.name} (${FILAMENTS[next.target[0]].icon} + ${FILAMENTS[next.target[1]].icon})`;
+      this.updateHud();
     }
 
     handleKeyPress(code) {
@@ -371,6 +423,14 @@
         return;
       }
       if (code === "Escape") {
+        if (!this.dom.confirmRestart.classList.contains("hidden")) {
+          this.openOverlay("pause");
+          return;
+        }
+        if (!this.dom.settings.classList.contains("hidden") && this.state.screen === "paused") {
+          this.openOverlay("pause");
+          return;
+        }
         if (this.state.screen === "playing" || this.state.screen === "paused") {
           this.togglePause();
         }
@@ -387,10 +447,12 @@
         this.attemptTransferAction();
       } else if (code === "KeyC") {
         this.useVentCharge();
-      } else if (code === "Digit1" && this.state.pyrometers[0]) {
-        this.state.pyrometers[0].cycleNode(0, this.state.levelDef.availableColors);
-      } else if (code === "Digit2" && this.state.pyrometers[0]) {
-        this.state.pyrometers[0].cycleNode(1, this.state.levelDef.availableColors);
+      } else if (code === "Tab") {
+        this.cycleTargetKiln();
+      } else if (code === "Digit1") {
+        this.cyclePyrometerNode(0);
+      } else if (code === "Digit2") {
+        this.cyclePyrometerNode(1);
       }
     }
 
@@ -399,20 +461,23 @@
       if (pyro) {
         for (const node of pyro.nodes) {
           if (Math.hypot(wx - node.x, wy - node.y) <= node.radius + 18) {
-            pyro.cycleNode(node.index, this.state.levelDef.availableColors);
-            this.state.particles.burst(node.x, node.y, FILAMENTS[node.colorIndex].hex, 10, 120, 0.35);
-            if (this.state.levelDef.hasTutorial && this.state.tutorialStep < 1) {
-              this.state.tutorialStep = 1;
-            }
+            this.cyclePyrometerNode(node.index);
             return;
           }
         }
       }
 
       for (const kiln of this.state.kilns) {
-        if (Math.hypot(wx - kiln.x, wy - kiln.y) <= kiln.radius + 14) {
+        if (Math.hypot(wx - kiln.x, wy - kiln.y) <= kiln.radius + 16) {
+          const alreadySelected = this.state.selectedKilnId === kiln.id;
           this.state.selectedKilnId = kiln.id;
-          this.attemptTransferAction();
+          if (alreadySelected || this.state.kilns.length === 1) {
+            this.attemptTransferAction();
+          } else {
+            Audio.sfxTargetSelect();
+            this.state.contextMessage = `Selected ${kiln.name}. Pilot close and press [E] or click again to transfer.`;
+            this.updateHud();
+          }
           return;
         }
       }
@@ -454,7 +519,8 @@
 
     syncSoundLabels() {
       const label = Audio.muted ? "SOUND: OFF" : "SOUND: ON";
-      this.dom.btnMenuSound.textContent = label;
+      const icon = Audio.muted ? "🔇" : "🔊";
+      this.dom.btnMenuSound.innerHTML = `<span class="btn-icon">${icon}</span> ${label}`;
       this.dom.hudBtnSound.textContent = label;
       this.dom.setMuteBtn.textContent = Audio.muted ? "OFF" : "ON";
     }
@@ -477,7 +543,7 @@
         `Progress: ${this.progress.unlockedLevel} / ${LEVELS.length} Sectors Unlocked · ${totalStars} / 15 ★`;
       if (this.progress.savedRun && this.progress.savedRun.levelIndex >= 0) {
         this.dom.btnResume.classList.remove("hidden");
-        this.dom.btnResume.textContent = `RESUME GAME (SECTOR ${this.progress.savedRun.levelIndex + 1})`;
+        this.dom.btnResume.innerHTML = `<span class="btn-icon">⏯</span> RESUME GAME (SECTOR ${this.progress.savedRun.levelIndex + 1})`;
       } else {
         this.dom.btnResume.classList.add("hidden");
       }
@@ -566,7 +632,49 @@
       }, 220);
     }
 
-    loadLevel(levelIndex) {
+    resumeSavedRun() {
+      const saved = this.progress.savedRun;
+      if (!saved || typeof saved.levelIndex !== "number") {
+        this.startLevelWithFade(0);
+        return;
+      }
+      this.dom.fade.classList.add("active");
+      setTimeout(() => {
+        this.loadLevel(saved.levelIndex, saved);
+        this.dom.fade.classList.remove("active");
+      }, 220);
+    }
+
+    saveRunSnapshot() {
+      const s = this.state;
+      if (!s.levelDef || !s.player) return;
+      const pyro = s.pyrometers[0];
+      this.progress.savedRun = {
+        levelIndex: s.levelIndex,
+        elapsed: s.elapsed,
+        score: s.score,
+        ventCharges: s.ventCharges,
+        bossPhase: s.bossPhase,
+        bossHoldTimer: s.bossHoldTimer,
+        selectedKilnId: s.selectedKilnId,
+        player: { x: s.player.x, y: s.player.y },
+        batA: s.battery.batA,
+        batB: s.battery.batB,
+        nextUseA: s.battery.nextUseA,
+        nodes: pyro ? [pyro.nodes[0].colorIndex, pyro.nodes[1].colorIndex] : [0, 1],
+        masterSynced: pyro ? pyro.masterSynced : true,
+        kilns: s.kilns.map((k) => ({
+          id: k.id,
+          temp: k.core.temp,
+          stabilized: k.stabilized,
+          target: k.target.slice(),
+          surgeReversed: k.surgeReversed
+        }))
+      };
+      saveProgress(this.progress);
+    }
+
+    loadLevel(levelIndex, snapshot) {
       const idx = Math.max(0, Math.min(LEVELS.length - 1, levelIndex));
       const def = LEVELS[idx];
       const s = this.state;
@@ -574,20 +682,47 @@
       s.levelIndex = idx;
       s.levelDef = def;
       s.screen = "playing";
-      s.elapsed = 0;
-      s.score = 0;
+      s.elapsed = snapshot && typeof snapshot.elapsed === "number" ? snapshot.elapsed : 0;
+      s.score = snapshot && typeof snapshot.score === "number" ? snapshot.score : 0;
       s.shake = 0;
       s.timeScale = 1;
       s.constellationAnim = 0;
-      s.player = new Player(def.spawn.x, def.spawn.y);
+      const px = snapshot && snapshot.player ? snapshot.player.x : def.spawn.x;
+      const py = snapshot && snapshot.player ? snapshot.player.y : def.spawn.y;
+      s.player = new Player(px, py);
+      s.platforms = def.platforms.map((p) => new Platform(p));
       s.pyrometers = def.pyrometers.map((p) => new Pyrometer(p));
       s.kilns = def.kilns.map((k) => new Kiln(k));
       s.eddies = def.eddies.map((e) => new Eddies(e));
       s.hazards = def.hazards.map((h) => Object.assign({}, h));
       s.battery = new BatterySystem();
       s.particles = new ParticleSystem();
-      s.selectedKilnId = s.kilns[0] ? s.kilns[0].id : null;
-      s.ventCharges = def.ventCharges || 0;
+      s.selectedKilnId = (snapshot && snapshot.selectedKilnId) || (s.kilns[0] ? s.kilns[0].id : null);
+      s.ventCharges = snapshot && typeof snapshot.ventCharges === "number" ? snapshot.ventCharges : (def.ventCharges || 0);
+
+      if (snapshot && Array.isArray(snapshot.nodes) && s.pyrometers[0]) {
+        s.pyrometers[0].nodes[0].colorIndex = snapshot.nodes[0] % def.availableColors;
+        s.pyrometers[0].nodes[1].colorIndex = snapshot.nodes[1] % def.availableColors;
+        if (typeof snapshot.masterSynced === "boolean") {
+          s.pyrometers[0].masterSynced = snapshot.masterSynced;
+        }
+      }
+      if (snapshot && typeof snapshot.batA === "number") {
+        s.battery.batA = snapshot.batA;
+        s.battery.batB = snapshot.batB;
+        s.battery.nextUseA = Boolean(snapshot.nextUseA);
+      }
+      if (snapshot && Array.isArray(snapshot.kilns)) {
+        snapshot.kilns.forEach((sk) => {
+          const targetKiln = s.kilns.find((k) => k.id === sk.id);
+          if (targetKiln) {
+            targetKiln.core.temp = sk.temp;
+            targetKiln.stabilized = Boolean(sk.stabilized);
+            if (Array.isArray(sk.target)) targetKiln.target = sk.target.slice();
+            targetKiln.surgeReversed = Boolean(sk.surgeReversed);
+          }
+        });
+      }
 
       s.surgeTimer = def.features.surgeInterval || 18;
       s.surgeWarnTimer = 0;
@@ -600,13 +735,15 @@
       s.eclipseDarknessAlpha = 0;
       s.eclipseTargetKiln = null;
 
-      s.bossPhase = 1;
-      s.bossHoldTimer = 0;
+      s.bossPhase = snapshot && snapshot.bossPhase ? snapshot.bossPhase : 1;
+      s.bossHoldTimer = snapshot && snapshot.bossHoldTimer ? snapshot.bossHoldTimer : 0;
       s.tutorialStep = 0;
       s.contextMessage = def.hasTutorial ? "Select a filament node." : "";
 
-      this.progress.savedRun = { levelIndex: idx };
-      saveProgress(this.progress);
+      if (!snapshot) {
+        this.progress.savedRun = { levelIndex: idx };
+        saveProgress(this.progress);
+      }
 
       this.hideAllOverlays();
       this.dom.hud.classList.remove("hidden");
@@ -619,6 +756,7 @@
     togglePause() {
       if (this.state.screen === "playing") {
         this.state.screen = "paused";
+        this.saveRunSnapshot();
         this.openOverlay("pause");
       } else if (this.state.screen === "paused") {
         this.state.screen = "playing";
@@ -628,6 +766,9 @@
     }
 
     returnToMenu() {
+      if (this.state.screen === "playing" || this.state.screen === "paused") {
+        this.saveRunSnapshot();
+      }
       this.state.screen = "menu";
       this.dom.hud.classList.add("hidden");
       this.applyTouchVisibility();
@@ -652,40 +793,70 @@
     attemptTransferAction() {
       const s = this.state;
       const pyro = s.pyrometers[0];
-      if (!pyro) return;
+      if (!pyro || !s.player) return;
 
       // Boss Level 5 Phase 1 or Phase 4 Master Synchronization
       if (s.levelDef.features.bossPhases && (s.bossPhase === 1 || s.bossPhase === 4)) {
+        const distPyro = Math.hypot(s.player.x - pyro.x, s.player.y - pyro.y);
+        if (distPyro > pyro.interactRadius) {
+          s.contextMessage = "Pilot onto the MASTER PYROMETER platform to synchronize [E]!";
+          Audio.sfxBatteryWarning();
+          return;
+        }
         if (pyro.matchesTarget(pyro.masterTarget)) {
           Audio.sfxCorrectMatch();
           Audio.sfxEnergyTransfer();
           s.particles.burst(pyro.x, pyro.y, "#FFC96B", 28, 200, 0.6);
+          s.particles.addRing(pyro.x, pyro.y, 130, "#FFC96B", 0.7, 3);
           if (s.bossPhase === 1) {
             pyro.masterSynced = true;
             s.bossPhase = 2;
             s.score += 300;
-            s.contextMessage = "Phase 2: Stabilize all four Zenith kilns!";
+            s.contextMessage = "Phase 2: Stabilize Zenith kilns in sequence (1 → 2 → 3 → 4)!";
           } else if (s.bossPhase === 4 && s.bossHoldTimer <= 0) {
             pyro.masterSynced = true;
             s.bossHoldTimer = 8.0;
-            s.contextMessage = "Final Core locked! Maintain stability until countdown ends!";
+            s.contextMessage = "Final Core locked! Survive the final surge until countdown ends!";
           }
         } else {
           Audio.sfxIncorrectMatch();
           s.shake = 0.3;
           s.kilns.forEach((k) => k.spikeHeat(8));
-          s.contextMessage = "Master Pyrometer mismatch! Match the Gold/Cyan ring!";
+          s.contextMessage = "Master Pyrometer mismatch! Match the required filament ring!";
         }
         return;
       }
 
-      // Select target kiln: explicit selected if unstabilized, or any matching unstabilized kiln
-      let kiln = s.kilns.find((k) => k.id === s.selectedKilnId && !k.stabilized);
+      // Prefer a nearby unstabilized kiln within interaction range, else fall back to selected kiln
+      let kiln = s.kilns.find((k) => !k.stabilized && Math.hypot(s.player.x - k.x, s.player.y - k.y) <= k.interactRadius);
       if (!kiln) {
-        kiln = s.kilns.find((k) => !k.stabilized && pyro.matchesTarget(k.target)) || s.kilns.find((k) => !k.stabilized);
+        kiln = s.kilns.find((k) => k.id === s.selectedKilnId && !k.stabilized) ||
+          s.kilns.find((k) => !k.stabilized && pyro.matchesTarget(k.target)) ||
+          s.kilns.find((k) => !k.stabilized);
       }
       if (!kiln) return;
       s.selectedKilnId = kiln.id;
+
+      // Require player rig within transfer range of the kiln
+      const distKiln = Math.hypot(s.player.x - kiln.x, s.player.y - kiln.y);
+      if (distKiln > kiln.interactRadius) {
+        s.contextMessage = `Pilot close to ${kiln.name} to transfer energy [E]!`;
+        Audio.sfxTargetSelect();
+        return;
+      }
+
+      // Level 5 Phase 2 sequence enforcement
+      if (s.levelDef.features.bossPhases && s.bossPhase === 2 && kiln.sequenceOrder) {
+        const nextExpected = s.kilns
+          .filter((k) => !k.stabilized)
+          .sort((a, b) => a.sequenceOrder - b.sequenceOrder)[0];
+        if (nextExpected && nextExpected.id !== kiln.id) {
+          Audio.sfxIncorrectMatch();
+          s.selectedKilnId = nextExpected.id;
+          s.contextMessage = `Sequence Lock: Stabilize #${nextExpected.sequenceOrder} (${nextExpected.name}) first!`;
+          return;
+        }
+      }
 
       if (kiln.routeDisabled) {
         Audio.sfxIncorrectMatch();
@@ -700,6 +871,7 @@
         s.score += 250;
         s.particles.addBeam(pyro.x, pyro.y, kiln.x, kiln.y, "#5CFFD6", true);
         s.particles.burst(kiln.x, kiln.y, "#42E8FF", 26, 180, 0.65);
+        s.particles.addRing(kiln.x, kiln.y, 95, "#5CFFD6", 0.65, 3);
         Audio.sfxCorrectMatch();
         Audio.sfxEnergyTransfer();
         Audio.sfxKilnStabilized();
@@ -745,8 +917,13 @@
 
       // Time limit check
       if (def.timeLimit > 0 && s.elapsed >= def.timeLimit) {
-        this.triggerDefeat("Tidal convergence window expired before all stellar cores were stabilized.");
+        this.triggerDefeat("Tidal convergence window expired — energy management failed before all stellar cores were stabilized.");
         return;
+      }
+
+      // Update platforms (moving crystalline ferries)
+      for (const plat of s.platforms) {
+        plat.update(s.elapsed);
       }
 
       // Movement input
@@ -758,13 +935,17 @@
       if (this.keys.KeyD || this.keys.ArrowRight) ax += 1;
       const wantDash = Boolean(this.keys.ShiftLeft || this.keys.ShiftRight || this.keys.Space || this.touchDash);
 
-      // Safe zone & recharge pad check
+      // Safe zone & recharge pad check (carry player on moving platforms)
       let onSafe = false;
       let onRecharge = false;
-      for (const plat of def.platforms) {
+      for (const plat of s.platforms) {
         if (Math.hypot(s.player.x - plat.x, s.player.y - plat.y) <= plat.r) {
           if (plat.safe) onSafe = true;
           if (plat.recharge) onRecharge = true;
+          if (plat.isMoving && s.player.dashTimer <= 0) {
+            s.player.x += plat.dx;
+            s.player.y += plat.dy;
+          }
         }
       }
       s.player.onSafeZone = onSafe;
@@ -772,10 +953,11 @@
 
       s.player.update(dt, ax, ay, wantDash, s.battery, def.dashCooldown, def.dashCost, s.particles);
       s.battery.update(dt, s.player);
+      for (const pyro of s.pyrometers) pyro.update(dt);
 
       // Update eddies & collision knockback
       for (const eddy of s.eddies) {
-        eddy.update(dt, s.elapsed, s.player);
+        eddy.update(dt, s.elapsed, s.player, s.pyrometers, s.kilns);
         const dist = Math.hypot(s.player.x - eddy.x, s.player.y - eddy.y);
         if (dist < eddy.radius + s.player.radius) {
           if (s.player.invulnTimer <= 0 && s.player.dashTimer <= 0) {
@@ -785,8 +967,13 @@
             s.player.vy = ny * eddy.push;
             s.player.invulnTimer = 0.65;
             s.battery.drainHit(16);
+            const unstab = s.kilns.filter((k) => !k.stabilized);
+            if (unstab.length > 0) {
+              unstab.sort((a, b) => Math.hypot(a.x - s.player.x, a.y - s.player.y) - Math.hypot(b.x - s.player.x, b.y - s.player.y))[0].spikeHeat(5);
+            }
             s.shake = 0.25;
             s.particles.burst(s.player.x, s.player.y, "#42E8FF", 16, 170, 0.45);
+            s.contextMessage = "EDDY IMPACT! Pushed back, battery drained & core destabilized!";
             Audio.sfxIncorrectMatch();
           }
         }
@@ -835,12 +1022,15 @@
       if (def.hasTutorial) {
         const pyro = s.pyrometers[0];
         const kiln = s.kilns[0];
-        if (s.tutorialStep === 0) {
-          s.contextMessage = "Select a filament node (Click a glowing orb).";
+        if (s.tutorialStep === 0 && !pyro.matchesTarget(kiln.target)) {
+          s.contextMessage = "Step 1: Click Pyrometer orbs (or press [1]/[2]) to cycle colors.";
         } else if (!pyro.matchesTarget(kiln.target)) {
-          s.contextMessage = "Match its color to the kiln requirement (Cyan ◆ + Violet ▲).";
+          s.contextMessage = "Step 2: Match the kiln requirement (Cyan ◆ + Violet ▲).";
         } else if (!kiln.stabilized) {
-          s.contextMessage = "Press [E] or click the Kiln to stabilize the stellar core!";
+          const nearKiln = Math.hypot(s.player.x - kiln.x, s.player.y - kiln.y) <= kiln.interactRadius;
+          s.contextMessage = nearKiln
+            ? "Step 3: Press [E] or click COVE KILN to stabilize the stellar core!"
+            : "Step 3: Pilot right (WASD/Arrows) onto COVE KILN, then press [E]!";
         }
       }
 
@@ -987,14 +1177,19 @@
       const isFinalBoss = lvl.id === LEVELS.length;
       if (isFinalBoss) {
         Audio.sfxFinalVictory();
-        s.particles.burst(WORLD_W / 2, WORLD_H / 2, "#FFC96B", 65, 290, 1.4);
-        s.particles.burst(WORLD_W / 2, WORLD_H / 2, "#42E8FF", 55, 250, 1.3);
+        s.particles.burst(WORLD_W / 2, WORLD_H / 2, "#FFC96B", 75, 310, 1.5);
+        s.particles.burst(WORLD_W / 2, WORLD_H / 2, "#42E8FF", 65, 270, 1.4);
+        s.particles.addRing(WORLD_W / 2, WORLD_H / 2, 340, "#FFC96B", 1.1, 4);
+        s.particles.addRing(WORLD_W / 2, WORLD_H / 2, 260, "#42E8FF", 0.9, 3);
         this.dom.vicEyebrow.textContent = "SYSTEM SYNCHRONIZED";
         this.dom.vicTitle.textContent = "HALCYON RESTORED";
         this.dom.vicSubtitle.textContent = "You preserved the light between the tides.";
         this.dom.btnVicNext.textContent = "PLAY AGAIN";
       } else {
         Audio.sfxLevelComplete();
+        if (s.kilns[0]) {
+          s.particles.addRing(s.kilns[0].x, s.kilns[0].y, 150, "#42E8FF", 0.85, 3);
+        }
         this.dom.vicEyebrow.textContent = `SECTOR 0${lvl.id} COMPLETE`;
         this.dom.vicTitle.textContent = lvl.title;
         this.dom.vicSubtitle.textContent = "All stellar cores stabilized within safe thermal boundaries.";
@@ -1066,6 +1261,9 @@
       this.dom.hudBatATxt.textContent = `${Math.round(s.battery.batA)}%`;
       this.dom.hudBatB.style.width = `${s.battery.batB}%`;
       this.dom.hudBatBTxt.textContent = `${Math.round(s.battery.batB)}%`;
+      this.dom.hudBatALabel.classList.toggle("active-bat", s.battery.nextUseA);
+      this.dom.hudBatBLabel.classList.toggle("active-bat", !s.battery.nextUseA);
+      this.dom.hudBatWarn.classList.toggle("hidden", !s.battery.isLow());
 
       const cdPct = lvl.dashCooldown > 0
         ? Math.max(0, Math.min(1, 1 - s.player.dashCooldownTimer / lvl.dashCooldown))
@@ -1079,13 +1277,15 @@
       if (pyro) {
         const f0 = FILAMENTS[pyro.nodes[0].colorIndex];
         const f1 = FILAMENTS[pyro.nodes[1].colorIndex];
-        this.dom.hudNode0.className = `node-chip ${f0.id}`;
+        this.dom.hudNode0.className = `node-chip ${f0.id} clickable`;
         this.dom.hudNode0.textContent = `${f0.icon} ${f0.name}`;
-        this.dom.hudNode1.className = `node-chip ${f1.id}`;
+        this.dom.hudNode1.className = `node-chip ${f1.id} clickable`;
         this.dom.hudNode1.textContent = `${f1.icon} ${f1.name}`;
       }
 
-      const targetPair = (lvl.features.bossPhases && !pyro.masterSynced)
+      const isMasterPhase = lvl.features.bossPhases && !pyro.masterSynced;
+      this.dom.hudTargetLabel.textContent = isMasterPhase ? "MASTER RIG" : (activeKiln ? activeKiln.name : "TARGET KILN");
+      const targetPair = isMasterPhase
         ? pyro.masterTarget
         : (activeKiln ? activeKiln.target : [0, 1]);
       const t0 = FILAMENTS[targetPair[0]];
@@ -1095,9 +1295,9 @@
       this.dom.hudTarget1.className = `node-chip ${t1.id}`;
       this.dom.hudTarget1.textContent = `${t1.icon} ${t1.name}`;
 
-      this.dom.hudHint.textContent = s.contextMessage || "Click nodes to cycle · Press [E] or click Kiln to transfer energy";
+      this.dom.hudHint.textContent = s.contextMessage || "Click nodes or [1]/[2] to cycle · [Tab] Target · [E] Transfer";
 
-      // Highest core temperature gauge
+      // Highest core temperature gauge + multi-kiln status pills
       const hottest = s.kilns.reduce((max, k) => (k.core.temp > max.core.temp ? k : max), s.kilns[0]);
       const tempVal = hottest ? hottest.core.temp : 0;
       this.dom.hudCoreLabel.textContent = lvl.features.bossPhases ? "MASTER CORE" : "CORE TEMP";
@@ -1112,6 +1312,20 @@
       this.dom.hudCharges.classList.toggle("hidden", lvl.ventCharges <= 0);
       if (lvl.ventCharges > 0) {
         this.dom.hudCharges.textContent = `VENT [C]: ${s.ventCharges}`;
+      }
+
+      if (s.kilns.length > 1) {
+        this.dom.hudKilnList.innerHTML = s.kilns.map((k) => {
+          const cls = [
+            "kiln-pill",
+            k.stabilized ? "ok" : (k.core.temp >= 75 ? "crit" : ""),
+            k.id === s.selectedKilnId ? "selected" : ""
+          ].filter(Boolean).join(" ");
+          const label = k.stabilized ? "OK" : `${Math.round(k.core.temp)}%`;
+          return `<span class="${cls}">${k.id}: ${label}</span>`;
+        }).join("");
+      } else {
+        this.dom.hudKilnList.innerHTML = "";
       }
     }
 

@@ -229,6 +229,43 @@ body {
   gap: 8px;
 }
 
+.kiln-mini-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.kiln-pill {
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(16, 26, 61, 0.9);
+  border: 1px solid rgba(66, 232, 255, 0.28);
+  color: rgba(234, 246, 255, 0.85);
+}
+
+.kiln-pill.ok {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.kiln-pill.crit {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+
+.kiln-pill.selected {
+  box-shadow: 0 0 8px rgba(66, 232, 255, 0.55);
+  border-color: var(--cyan);
+}
+
+.meter-label.active-bat {
+  color: var(--cyan);
+  text-shadow: 0 0 8px rgba(66, 232, 255, 0.55);
+}
+
 .warn-badge,
 .charges-badge,
 .alert-pill {
@@ -311,6 +348,19 @@ body {
 .node-chip.cyan { background: rgba(66, 232, 255, 0.16); color: var(--cyan); border-color: rgba(66, 232, 255, 0.5); }
 .node-chip.violet { background: rgba(120, 71, 255, 0.22); color: #b79cff; border-color: rgba(120, 71, 255, 0.65); }
 .node-chip.gold { background: rgba(255, 201, 107, 0.18); color: var(--gold); border-color: rgba(255, 201, 107, 0.55); }
+
+.node-chip.clickable {
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.node-chip.clickable:hover,
+.node-chip.clickable:focus-visible {
+  outline: none;
+  transform: translateY(-1px);
+  box-shadow: 0 0 12px rgba(66, 232, 255, 0.45);
+}
 
 .hud-btn {
   cursor: pointer;
@@ -417,16 +467,25 @@ body {
 .sci-btn {
   cursor: pointer;
   width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 12px 18px;
   border-radius: 12px;
-  background: rgba(16, 26, 61, 0.78);
-  border: 1px solid rgba(66, 232, 255, 0.34);
+  background: linear-gradient(135deg, rgba(16, 26, 61, 0.84), rgba(26, 16, 61, 0.72));
+  border: 1px solid rgba(66, 232, 255, 0.38);
   color: var(--white);
   font-size: 0.88rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 0 12px rgba(120, 71, 255, 0.14);
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.btn-icon {
+  font-size: 0.95rem;
+  color: var(--cyan);
 }
 
 .sci-btn:hover:not(:disabled) {

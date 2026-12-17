@@ -45,12 +45,12 @@
       <div class="hud-bottom">
         <div class="hud-panel hud-bottom-left">
           <div class="meter-row">
-            <span class="meter-label">BAT A</span>
+            <span class="meter-label" id="hud-bat-a-label">BAT A</span>
             <div class="meter-track"><div class="meter-fill cyan" id="hud-bat-a" style="width: 100%"></div></div>
             <span class="meter-pct" id="hud-bat-a-txt">100%</span>
           </div>
           <div class="meter-row">
-            <span class="meter-label">BAT B</span>
+            <span class="meter-label" id="hud-bat-b-label">BAT B</span>
             <div class="meter-track"><div class="meter-fill teal" id="hud-bat-b" style="width: 100%"></div></div>
             <span class="meter-pct" id="hud-bat-b-txt">100%</span>
           </div>
@@ -59,6 +59,7 @@
             <div class="meter-track thin"><div class="meter-fill purple" id="hud-dash-cd" style="width: 100%"></div></div>
             <span class="meter-pct" id="hud-dash-txt">READY</span>
           </div>
+          <div id="hud-bat-warning" class="warn-badge critical hidden">⚠ LOW BATTERY — RECHARGE AT SAFE ZONE</div>
         </div>
 
         <div class="hud-panel hud-bottom-center">
@@ -66,12 +67,12 @@
           <div id="hud-filament-compare" class="filament-compare">
             <div class="compare-group">
               <span class="compare-tag">PYROMETER</span>
-              <span id="hud-node-0" class="node-chip cyan">◆ CYAN</span>
-              <span id="hud-node-1" class="node-chip violet">▲ VIOLET</span>
+              <button id="hud-node-0" class="node-chip cyan clickable" type="button" title="Cycle Node 1 [1]">◆ CYAN</button>
+              <button id="hud-node-1" class="node-chip violet clickable" type="button" title="Cycle Node 2 [2]">▲ VIOLET</button>
             </div>
             <span class="compare-arrow">➔</span>
             <div class="compare-group">
-              <span class="compare-tag">TARGET KILN</span>
+              <span class="compare-tag" id="hud-target-label">TARGET KILN</span>
               <span id="hud-target-0" class="node-chip cyan">◆ CYAN</span>
               <span id="hud-target-1" class="node-chip violet">▲ VIOLET</span>
             </div>
@@ -88,6 +89,7 @@
             <span id="hud-core-warning" class="warn-badge safe">NOMINAL</span>
             <span id="hud-charges-badge" class="charges-badge hidden">VENT [C]: 0</span>
           </div>
+          <div id="hud-kiln-list" class="kiln-mini-list"></div>
         </div>
       </div>
     </div>
@@ -111,7 +113,7 @@
         <div class="title-lockup">
           <span class="title-code">G0687</span>
           <h1 class="game-title">HALCYON PYROMETER</h1>
-          <p class="game-subtitle">Synchronize the stars. Preserve the light.</p>
+          <p class="game-subtitle">Synchronize the Filaments. Preserve the Stellar Core.</p>
         </div>
 
         <div class="filament-showcase" aria-hidden="true">
@@ -121,12 +123,12 @@
         </div>
 
         <div class="menu-buttons">
-          <button id="btn-play" class="sci-btn primary" type="button">PLAY GAME</button>
-          <button id="btn-resume" class="sci-btn accent hidden" type="button">RESUME GAME</button>
-          <button id="btn-level-select" class="sci-btn" type="button">LEVEL SELECT</button>
-          <button id="btn-how-to-play" class="sci-btn" type="button">HOW TO PLAY</button>
-          <button id="btn-settings" class="sci-btn" type="button">SETTINGS</button>
-          <button id="btn-menu-sound" class="sci-btn subtle" type="button">SOUND: ON</button>
+          <button id="btn-play" class="sci-btn primary" type="button"><span class="btn-icon">▶</span> PLAY GAME</button>
+          <button id="btn-resume" class="sci-btn accent hidden" type="button"><span class="btn-icon">⏯</span> RESUME GAME</button>
+          <button id="btn-level-select" class="sci-btn" type="button"><span class="btn-icon">◈</span> LEVEL SELECT</button>
+          <button id="btn-how-to-play" class="sci-btn" type="button"><span class="btn-icon">ⓘ</span> HOW TO PLAY</button>
+          <button id="btn-settings" class="sci-btn" type="button"><span class="btn-icon">⚙</span> SETTINGS</button>
+          <button id="btn-menu-sound" class="sci-btn subtle" type="button"><span class="btn-icon">🔊</span> SOUND: ON</button>
         </div>
 
         <div class="menu-footer" id="menu-progress-summary">
@@ -175,8 +177,10 @@
             <div class="controls-table">
               <div><kbd>WASD</kbd> / <kbd>Arrows</kbd></div><div>Move pyrometer rig</div>
               <div><kbd>Left Click</kbd></div><div>Select node/kiln &amp; cycle node color</div>
-              <div><kbd>E</kbd></div><div>Confirm energy transfer to selected kiln</div>
-              <div><kbd>Shift</kbd> / <kbd>Space</kbd></div><div>High-speed dash (consumes battery)</div>
+              <div><kbd>1</kbd> / <kbd>2</kbd></div><div>Cycle Node 1 or Node 2 color</div>
+              <div><kbd>Tab</kbd></div><div>Cycle target kiln</div>
+              <div><kbd>E</kbd></div><div>Confirm energy transfer to nearby kiln</div>
+              <div><kbd>Shift</kbd></div><div>High-speed dash (consumes Battery A/B)</div>
               <div><kbd>C</kbd></div><div>Emergency Core Vent (Levels 3–5)</div>
               <div><kbd>Esc</kbd></div><div>Pause / Resume</div>
               <div><kbd>R</kbd></div><div>Restart level (with confirmation)</div>
@@ -265,7 +269,8 @@
         <div class="menu-buttons">
           <button id="btn-vic-next" class="sci-btn primary" type="button">CONTINUE TO NEXT LEVEL</button>
           <button id="btn-vic-replay" class="sci-btn" type="button">REPLAY LEVEL</button>
-          <button id="btn-vic-levels" class="sci-btn subtle" type="button">RETURN TO LEVEL SELECT</button>
+          <button id="btn-vic-levels" class="sci-btn" type="button">LEVEL SELECT</button>
+          <button id="btn-vic-menu" class="sci-btn subtle" type="button">MAIN MENU</button>
         </div>
       </div>
     </section>
@@ -278,7 +283,8 @@
         <p id="def-reason" class="modal-copy">The fragile stellar core exceeded critical temperature.</p>
         <div class="menu-buttons">
           <button id="btn-def-retry" class="sci-btn primary" type="button">RETRY LEVEL</button>
-          <button id="btn-def-levels" class="sci-btn subtle" type="button">RETURN TO LEVEL SELECT</button>
+          <button id="btn-def-levels" class="sci-btn" type="button">LEVEL SELECT</button>
+          <button id="btn-def-menu" class="sci-btn subtle" type="button">MAIN MENU</button>
         </div>
       </div>
     </section>
